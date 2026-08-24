@@ -1,0 +1,28 @@
+{
+  "name": "@isaaclins/pi-vault",
+  "version": "0.1.0",
+  "description": "Agentic vault for Pi: let an agent use a secret it never gets to see",
+  "type": "module",
+  "license": "MIT",
+  "author": "isaaclins",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/isaaclins/pi-vault.git"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "files": [
+    "index.ts",
+    "README.md",
+    "LICENSE"
+  ],
+  "pi": {
+    "extensions": [
+      "./index.ts"
+    ]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": ">=0.80.0"
+  }
+}
