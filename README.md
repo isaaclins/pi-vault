@@ -4,15 +4,23 @@ An agentic vault for [Pi](https://github.com/earendil-works/pi-coding-agent). Th
 
 Instead of pasting an API key into the chat, where it lives in the transcript forever, the agent names a secret and a command. You approve or deny. On approval the secret is read from the macOS login keychain and handed to that one child process as `$PI_VAULT_SECRET`.
 
-## What this actually protects against
+## Status: 0.1 is not a security boundary yet
 
-Being honest about the threat model, because a vault that oversells itself is worse than none:
+Read this before you put anything real in it.
 
-**It does protect against**, the secret entering the model's context, the secret sitting in your session history, the secret appearing in a command line where `ps` can see it, and a command accidentally echoing it into the output.
+An agent with shell access can bypass this entire extension with one command:
 
-**It does not protect against** an agent that is actively trying to steal it. Any process that can read an environment variable can send it somewhere. The real control there is the approval prompt, which shows you the exact command before anything is released, and the audit log, which records every request.
+```bash
+security find-generic-password -s pi-vault -a YOUR_SECRET -w
+```
 
-So: a wall against accident and drift, an audit trail against intent.
+Your login keychain is unlocked for as long as you are logged in, and the item's ACL trusts the `security` binary that created it, so that read succeeds with no prompt and **no audit entry**. The approval dialog is therefore a convention the agent chooses to honour, not a gate it is forced through.
+
+So today this buys you: the secret stays out of the model's context and out of your session transcript, it never appears in a command line where `ps` can see it, and it gets redacted if a command echoes it. Those are real, but they are protections against accident and drift, not against intent.
+
+**The fix is Touch ID, and it is the next thing being built.** Creating the keychain item with a Secure Enclave access control (`kSecAccessControlBiometryCurrentSet`) makes the OS demand a fresh fingerprint on every read, from any process. At that point the agent can trigger a prompt but can never satisfy one, and the boundary is enforced by hardware instead of by good behaviour.
+
+Until then, treat this as a convenience wrapper, not a vault.
 
 ## Install
 
@@ -61,8 +69,8 @@ Every request, approved or denied, appends one JSON line to:
 
 ## Roadmap
 
+- **Touch ID via a Secure Enclave ACL on the keychain item.** Required before this is a real boundary, see Status above
 - `vault_list` so the agent can discover names without values
-- Touch ID on the release prompt, via a Secure Enclave ACL on the keychain item
 - Optional second approval from a phone
 - A session-scoped "go free" grant that dies with the session
 
