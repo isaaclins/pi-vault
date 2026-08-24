@@ -71,12 +71,23 @@ export default function vault(pi: ExtensionAPI) {
         return text(`Denied: no interactive UI available to approve use of "${name}".`);
       }
 
-      const approved = await ctx.ui.confirm(
-        `Release secret "${name}"?`,
-        [reason, "", `cwd:     ${process.cwd()}`, `command: ${command.join(" ")}`].join("\n"),
+      // ctx.ui.confirm() puts "Yes" first, so a reflexive Enter would release the
+      // secret. Drive the selector directly instead, with denial as the default.
+      const deny = `No, deny "${name}"`;
+      const allow = `Yes, release "${name}"`;
+      const choice = await ctx.ui.select(
+        [
+          `Release secret "${name}"?`,
+          reason,
+          "",
+          `cwd:     ${process.cwd()}`,
+          `command: ${command.join(" ")}`,
+        ].join("\n"),
+        [deny, allow],
       );
 
-      if (!approved) {
+      // Cancelling or dismissing is a denial, never a release.
+      if (choice !== allow) {
         audit({ name, reason, command, decision: "denied" });
         return text(`Denied by user: "${name}" was not released.`);
       }
